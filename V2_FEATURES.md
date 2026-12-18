@@ -18,6 +18,8 @@
   - The user starts it from a button, never automatically.
   - A warning appears before it runs: it can take a long time, runs only on this machine, and its results are "recovered from raw data" and less certain than the report.
   - Needs progress, cancel, and results labelled by source (report vs carved).
+  - **Spike result (CTF iOS Advanced Logical sample):** nothing to carve. Both `ChatStorage*.sqlite` have 0 free-list pages, the unused space inside pages is zeroed (17 non-zero bytes in 589 KB) and no `-wal` file was extracted. The databases hold 24,917 messages against 25,107 in the report. So carving only pays off on other extraction types (Android `msgstore.db` with WAL, iOS full-file-system with free pages, backups). Build it against those, not this sample.
+  - Open question: `ChatStorage_1` has 3,043 rows of message type 14 (no text, media row attached, no local path), while the report flags only 195 as deleted. Meaning not yet established.
 - **Approximate dates for undated deleted messages**, inferred from neighbouring messages' database order. Always labelled as an estimate ("between X and Y"), never as a recorded date.
 
 ### "Enrich" menu (opt-in, may be slow or call third parties)
