@@ -13,6 +13,14 @@ export interface ChatSummary {
   last: number | null
 }
 
+export interface Attachment {
+  /** Path of the file inside the UFDR (forward slashes). Empty when the file was not extracted. */
+  path: string
+  /** MIME type as recorded by the report (may be wrong for thumbnails). */
+  type: string
+  name: string
+}
+
 export interface Message {
   ts: number | null
   from: 'me' | 'them' | 'system'
@@ -20,6 +28,7 @@ export interface Message {
   body: string
   deleted: boolean
   attachments: number
+  files: Attachment[]
   lat: number | null
   lon: number | null
 }

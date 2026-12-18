@@ -8,6 +8,7 @@
 - **Locations timeline (table, no map):** coordinates, a Google Maps link, datetime, and source info (e.g. cell tower).
   - The link is built as a plain string, `https://www.google.com/maps?q=LAT,LON`, with `rel="noopener noreferrer"`.
   - No third-party request is made unless the user clicks.
+- **Inside a chat:** text search (accent- and case-insensitive) and a from/to date filter. Attachments open inline (images, video, audio) and can be downloaded. The files are read straight from the UFDR on click.
 - Schema adapter layer, so each Cellebrite version family maps to one normalized model (`Chat`, `Message`, `Contact`, `Location`). Unknown fields are shown raw.
 
 ## v2 ideas
@@ -32,10 +33,10 @@
 - More artifact types: calls, contacts, browser history, installed apps.
 
 ### Analysis
-- Full-text search across messages.
+- Full-text search across all chats (v1 searches inside one chat only).
 - Per-contact and per-chat timelines.
 - Activity heatmap (by hour and weekday).
-- Media gallery with lazy thumbnails.
+- Media gallery with lazy thumbnails (v1 opens attachments one by one, in the chat).
 
 ### Integrity and workflow
 - Print / save as PDF of any view (print stylesheet first, proper export later).
@@ -57,3 +58,5 @@
 - Parsed only against one Cellebrite 7.x iOS Advanced Logical report. Other versions and Android reports need adapter work (paths in `src/core/report.ts`).
 - Wi-Fi networks are read from the iOS `com.apple.wifi.known-networks.plist` only.
 - Chrome only (needs `DecompressionStream` and large-file support).
+- Attachments were verified with images only. Video, audio and documents use the same path but have had less testing. Some WhatsApp videos are stored only as a thumbnail image.
+- The date filter hides undated (deleted) messages, because they have no date to compare.

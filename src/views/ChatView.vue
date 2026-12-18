@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Paperclip, MapPin } from '@lucide/vue'
+import { MapPin } from '@lucide/vue'
+import AttachmentItem from '@/components/AttachmentItem.vue'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import type { Message } from '@/core/types'
 import { useReport } from '@/composables/useReport'
 import { chatLabel, senderLabel } from '@/lib/chat'
@@ -21,14 +23,26 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
 async function load() {
   if (!chat.value) return
   loading.value = true
-  const r = await getMessages(chat.value.id, page.value * PAGE, PAGE)
+  const seq = ++loadSeq
+  const r = await getMessages(chat.value.id, page.value * PAGE, PAGE, { q: q.value, from: from.value, to: to.value, tz: tz.value })
+  if (seq !== loadSeq) return // a newer request superseded this one
   items.value = r.items
   total.value = r.total
   loading.value = false
   window.scrollTo(0, 0)
 }
-watch(chat, () => { page.value = 0; load() }, { immediate: true })
+let loadSeq = 0
+const q = ref('')
+const from = ref('')
+const to = ref('')
+const filtered = computed(() => !!(q.value.trim() || from.value || to.value))
+let timer: ReturnType<typeof setTimeout> | undefined
+function refilter() { page.value = 0; load() }
+watch(chat, () => { q.value = ''; from.value = ''; to.value = ''; page.value = 0; load() }, { immediate: true })
 watch(page, load)
+watch(q, () => { clearTimeout(timer); timer = setTimeout(refilter, 250) })
+watch([from, to], refilter)
+function clearFilters() { q.value = ''; from.value = ''; to.value = '' }
 
 type Row = { kind: 'day'; label: string } | { kind: 'msg'; m: Message; key: number }
 const rows = computed<Row[]>(() => {
@@ -60,6 +74,23 @@ const meta = computed(() => {
       <p class="mt-2 text-muted-foreground">{{ meta }}</p>
     </div>
 
+    <div class="flex flex-wrap items-end gap-3 rounded-sm border border-border bg-card p-3 sm:p-4">
+      <label class="flex min-w-[220px] flex-1 flex-col gap-1 text-sm font-medium">
+        {{ t('chat.searchLabel') }}
+        <Input v-model="q" type="search" class="rounded-sm" :placeholder="t('chat.searchPlaceholder')" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">
+        {{ t('chat.dateFrom') }}
+        <Input v-model="from" type="date" class="rounded-sm" :max="to || undefined" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">
+        {{ t('chat.dateTo') }}
+        <Input v-model="to" type="date" class="rounded-sm" :min="from || undefined" />
+      </label>
+      <Button v-if="filtered" variant="outline" class="rounded-sm" @click="clearFilters">{{ t('chat.clear') }}</Button>
+      <p v-if="filtered && !loading" class="basis-full text-sm text-muted-foreground">{{ total ? t('chat.matches', { n: fmtNumber(total, locale) }, total) : t('chat.noMatches') }}</p>
+    </div>
+
     <nav v-if="pages > 1" class="flex flex-wrap items-center gap-2 text-sm" aria-label="Pages">
       <Button variant="outline" size="sm" class="rounded-sm" :disabled="page === 0" @click="page = 0">{{ t('chat.first') }}</Button>
       <Button variant="outline" size="sm" class="rounded-sm" :disabled="page === 0" @click="page--">{{ t('chat.prev') }}</Button>
@@ -86,7 +117,7 @@ const meta = computed(() => {
           <span v-if="isGroup && r.m.from === 'them' && r.m.sender" class="text-[12.5px] font-semibold text-primary">{{ senderLabel(r.m.sender) }}</span>
           <span v-if="r.m.body" class="whitespace-pre-wrap" :class="{ italic: r.m.deleted }">{{ r.m.body }}</span>
           <span v-else-if="!r.m.deleted && !r.m.attachments && r.m.lat === null" class="text-muted-foreground">{{ t('chat.empty') }}</span>
-          <span v-if="r.m.attachments" class="flex items-center gap-1.5 text-[13px] text-muted-foreground"><Paperclip class="size-3.5" />{{ t('chat.attachments', r.m.attachments) }}</span>
+          <AttachmentItem v-for="(f, fi) in r.m.files" :key="fi" :file="f" />
           <a v-if="r.m.lat !== null && r.m.lon !== null" :href="mapUrl(r.m.lat, r.m.lon)" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-[13.5px] text-primary underline underline-offset-2">
             <MapPin class="size-3.5" />{{ t('chat.sharedLocation') }} · {{ t('chat.openMap') }} ↗
           </a>

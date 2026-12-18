@@ -14,6 +14,7 @@ const CHAT = '/project/decodedData/modelType:Chat/model:Chat'
 const LOC = '/project/decodedData/modelType:Location/model:Location'
 const MSG = '/multiModelField:Messages/model:InstantMessage'
 const FROM = MSG + '/modelField:From/model:Party'
+const ATT = MSG + '/multiModelField:Attachments/model:Attachment'
 const POS = MSG + '/modelField:Position/model:Coordinate'
 
 function ts(s: string): number | null {
@@ -95,16 +96,20 @@ export class ReportParser {
           case FROM + '/field:IsPhoneOwner/value': this.begin('m.owner'); break
           case FROM + '/field:Identifier/value': this.begin('m.fromId'); break
           case FROM + '/field:Name/value': this.begin('m.fromName'); break
+          case ATT + '/field:ContentType/value': this.begin('a.type'); break
+          case ATT + '/field:Filename/value': this.begin('a.name'); break
+          case ATT + '/field:attachment_extracted_path/value': this.begin('a.path'); break
           case POS + '/field:Latitude/value': this.begin('m.lat'); break
           case POS + '/field:Longitude/value': this.begin('m.lon'); break
         }
       } else if (tag === 'model') {
         if (rel === MSG) {
-          this.msg = { ts: null, from: 'them', sender: '', body: '', deleted: a.deleted_state === 'Deleted', attachments: 0, lat: null, lon: null }
+          this.msg = { ts: null, from: 'them', sender: '', body: '', deleted: a.deleted_state === 'Deleted', attachments: 0, files: [], lat: null, lon: null }
           this.fromOwner = false; this.fromId = ''; this.fromName = ''
           this.lat = NaN; this.lon = NaN
         } else if (rel === MSG + '/multiModelField:Attachments/model:Attachment' && this.msg) {
           this.msg.attachments++
+          this.msg.files.push({ path: '', type: '', name: '' })
         }
       }
       return
@@ -171,6 +176,11 @@ export class ReportParser {
       case 'm.owner': this.fromOwner = v === 'True' || v === 'true'; break
       case 'm.fromId': this.fromId = v; break
       case 'm.fromName': this.fromName = v; break
+      case 'a.type': case 'a.name': case 'a.path': {
+        const f = this.msg?.files[this.msg.files.length - 1]
+        if (f) { if (key === 'a.type') f.type = v; else if (key === 'a.name') f.name = v; else f.path = v.replace(/\\/g, '/') }
+        break
+      }
       case 'm.lat': this.lat = parseFloat(v); break
       case 'm.lon': this.lon = parseFloat(v); break
       case 'l.source': if (this.loc) this.loc.source = v; break

@@ -106,6 +106,15 @@ export class ZipReader {
     throw new Error('Unsupported ZIP compression method ' + e.method)
   }
 
+  /** A Blob for the entry. Stored entries stay lazy (a slice of the original file, nothing is copied). */
+  async blobOf(e: ZipEntry, type = ''): Promise<Blob> {
+    if (e.method === 0) {
+      const start = await this.dataStart(e)
+      return this.blob.slice(start, start + e.size, type)
+    }
+    return new Blob([(await this.bytes(e)) as BlobPart], { type })
+  }
+
   async bytes(e: ZipEntry): Promise<Uint8Array> {
     if (e.method === 0) {
       const start = await this.dataStart(e)

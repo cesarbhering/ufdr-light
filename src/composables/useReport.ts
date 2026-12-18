@@ -12,6 +12,7 @@ const error = ref('')
 const convMode = ref<ConvMode>('all')
 const currentChatId = ref<string | null>(null)
 
+const pendingFiles = new Map<number, (b: Blob | null) => void>()
 let worker: Worker | null = null
 let reqId = 0
 const pending = new Map<number, (r: { items: Message[]; total: number }) => void>()
@@ -24,6 +25,7 @@ function resetWorker() {
     if (m.type === 'progress') progress.value = { phase: m.phase, fraction: m.fraction }
     else if (m.type === 'done') { summary.value = m.summary; view.value = 'overview' }
     else if (m.type === 'error') { error.value = m.message; view.value = 'start' }
+    else if (m.type === 'file') { pendingFiles.get(m.reqId)?.(m.blob ?? null); pendingFiles.delete(m.reqId) }
     else if (m.type === 'messages') { pending.get(m.reqId)?.(m); pending.delete(m.reqId) }
   }
   worker.onerror = (e) => { error.value = e.message || 'Worker error'; view.value = 'start' }
@@ -40,11 +42,19 @@ export function useReport() {
     worker!.postMessage({ type: 'open', file })
   }
 
-  function getMessages(chatId: string, offset: number, limit: number) {
+  function getMessages(chatId: string, offset: number, limit: number, f: { q?: string; from?: string; to?: string; tz?: string } = {}) {
     return new Promise<{ items: Message[]; total: number }>((resolve) => {
       const id = ++reqId
       pending.set(id, resolve)
-      worker?.postMessage({ type: 'messages', reqId: id, chatId, offset, limit })
+      worker?.postMessage({ type: 'messages', reqId: id, chatId, offset, limit, ...f })
+    })
+  }
+
+  function getFile(path: string) {
+    return new Promise<Blob | null>((resolve) => {
+      const id = ++reqId
+      pendingFiles.set(id, resolve)
+      worker?.postMessage({ type: 'file', reqId: id, path })
     })
   }
 
@@ -55,5 +65,5 @@ export function useReport() {
 
   const currentChat = computed<ChatSummary | null>(() => summary.value?.chats.find((c) => c.id === currentChatId.value) ?? null)
 
-  return { view, summary, progress, startedAt, error, convMode, currentChat, open, getMessages, go, showConversations, showChat, reset }
+  return { view, summary, progress, startedAt, error, convMode, currentChat, open, getMessages, getFile, go, showConversations, showChat, reset }
 }
