@@ -37,3 +37,7 @@ See `V2_FEATURES.md` ("Known v1 limits").
 ## Roadmap
 
 Planned and possible features, plus known v1 limits, are in [V2_FEATURES.md](V2_FEATURES.md).
+
+## Hosted version
+
+The app is a static site: https://cesarbhering.github.io/ufdr-light/ . The UFDR is read locally in your browser and is never uploaded.
