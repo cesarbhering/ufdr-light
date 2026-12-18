@@ -34,6 +34,18 @@ node scripts/check.ts "/path/to/report.ufdr"
 
 See `V2_FEATURES.md` ("Known v1 limits").
 
+## Run with Docker (VPS or local)
+
+```
+docker compose up -d --build     # then open http://<server>:8080
+```
+
+It is a static site served by nginx. Evidence files are opened in the user's browser and are never sent to the server. Put it behind HTTPS (Caddy, Traefik or your provider's proxy) when exposing it on the internet.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
 ## Roadmap
 
 Planned and possible features, plus known v1 limits, are in [V2_FEATURES.md](V2_FEATURES.md).
