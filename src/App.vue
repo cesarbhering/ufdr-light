@@ -7,12 +7,13 @@ import ChatView from '@/views/ChatView.vue'
 import ConversationsView from '@/views/ConversationsView.vue'
 import OverviewView from '@/views/OverviewView.vue'
 import PlacesView from '@/views/PlacesView.vue'
+import RecoveryView from '@/views/RecoveryView.vue'
 import ReadingView from '@/views/ReadingView.vue'
 import StartView from '@/views/StartView.vue'
 
 const { t } = useI18n()
 const { view } = useReport()
-const screens = { start: StartView, reading: ReadingView, overview: OverviewView, conversations: ConversationsView, chat: ChatView, places: PlacesView }
+const screens = { start: StartView, reading: ReadingView, overview: OverviewView, conversations: ConversationsView, chat: ChatView, places: PlacesView, recovery: RecoveryView }
 const current = computed(() => screens[view.value])
 </script>
 

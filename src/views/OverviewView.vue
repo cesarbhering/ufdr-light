@@ -91,5 +91,6 @@ const label = 'text-[11.5px] font-semibold uppercase tracking-[.09em] text-muted
         </div>
       </div>
     </div>
+    <p class="text-sm text-muted-foreground">{{ t('overview.recoveryLink') }} <Button variant="link" class="h-auto p-0 text-sm text-primary" @click="go('recovery')">{{ t('overview.recoveryOpen') }} →</Button></p>
   </section>
 </template>

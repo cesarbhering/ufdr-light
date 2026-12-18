@@ -1,10 +1,13 @@
 import { analyze } from '../core/analyze.ts'
 import { ZipReader } from '../core/zip.ts'
+import { carveDatabase, findDatabases, KnownTexts, type CarvedText, type CarveFileInfo } from '../core/carve.ts'
 import type { Message } from '../core/types.ts'
 
 let store = new Map<string, Message[]>()
 let source: File | null = null
 let zip: ZipReader | null = null
+let cancelCarve = false
+let carving = false
 
 const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
@@ -37,6 +40,31 @@ self.onmessage = async (e: MessageEvent) => {
       self.postMessage({ type: 'done', summary })
     } catch (err) {
       self.postMessage({ type: 'error', message: (err as Error).message })
+    }
+  } else if (m.type === 'carveCancel') {
+    cancelCarve = true
+  } else if (m.type === 'carve') {
+    if (carving) return
+    carving = true
+    cancelCarve = false
+    try {
+      if (!zip && source) { zip = new ZipReader(source); await zip.open() }
+      const dbs = zip ? await findDatabases(zip) : []
+      const known = new KnownTexts()
+      for (const arr of store.values()) for (const msg of arr) if (msg.body) known.add(msg.body)
+      for (const s of (m.extraKnown as string[]) ?? []) known.add(s)
+      const out = new Map<string, CarvedText>()
+      const files: CarveFileInfo[] = []
+      for (let i = 0; i < dbs.length && !cancelCarve; i++) {
+        const d = dbs[i]
+        files.push(await carveDatabase(d.name, d.db, d.wal, known, out, () => cancelCarve, (fraction, found) =>
+          self.postMessage({ type: 'carveProgress', file: d.name, fraction: (i + fraction) / dbs.length, found })))
+      }
+      self.postMessage({ type: 'carveDone', cancelled: cancelCarve, files, results: [...out.values()] })
+    } catch (err) {
+      self.postMessage({ type: 'carveError', message: (err as Error).message })
+    } finally {
+      carving = false
     }
   } else if (m.type === 'file') {
     try {
