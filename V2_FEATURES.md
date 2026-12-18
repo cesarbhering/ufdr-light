@@ -13,6 +13,13 @@
 
 ## v2 ideas
 
+### Deep recovery (opt-in, slow)
+- **Raw database carving** for deleted WhatsApp messages. Read the app databases inside the UFDR (`files/Database`, `ChatStorage.sqlite` and its WAL and free pages) and recover text that the Cellebrite report did not.
+  - The user starts it from a button, never automatically.
+  - A warning appears before it runs: it can take a long time, runs only on this machine, and its results are "recovered from raw data" and less certain than the report.
+  - Needs progress, cancel, and results labelled by source (report vs carved).
+- **Approximate dates for undated deleted messages**, inferred from neighbouring messages' database order. Always labelled as an estimate ("between X and Y"), never as a recorded date.
+
 ### "Enrich" menu (opt-in, may be slow or call third parties)
 - Parse EXIF headers from images and videos, to extract GPS, device and timestamps, and merge them into the locations timeline.
 - Map plotting. Options: no basemap, online tiles (explicit warning that coordinates are sent to the tile provider), offline tiles.
