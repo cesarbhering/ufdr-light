@@ -1,0 +1,59 @@
+# ufdr-light — Feature backlog
+
+## v1 scope (minimal, must work)
+
+- Open a local UFDR (ZIP/ZIP64) in Chrome via range reads. Nothing is uploaded, and the evidence file is never written to.
+- One streaming pass over `report.xml` builds a small index and summary, cached locally.
+- **WhatsApp summary:** top contacts and chats by message count, and the chats with the most deleted messages.
+- **Locations timeline (table, no map):** coordinates, a Google Maps link, datetime, and source info (e.g. cell tower).
+  - The link is built as a plain string, `https://www.google.com/maps?q=LAT,LON`, with `rel="noopener noreferrer"`.
+  - No third-party request is made unless the user clicks.
+- Schema adapter layer, so each Cellebrite version family maps to one normalized model (`Chat`, `Message`, `Contact`, `Location`). Unknown fields are shown raw.
+
+## v2 ideas
+
+### "Enrich" menu (opt-in, may be slow or call third parties)
+- Parse EXIF headers from images and videos, to extract GPS, device and timestamps, and merge them into the locations timeline.
+- Map plotting. Options: no basemap, online tiles (explicit warning that coordinates are sent to the tile provider), offline tiles.
+- Other enrichers (to be defined as we go).
+
+### Contacts and names
+- Resolve phone numbers to contact names by joining chat participants with the report's `Contact` records (v1 shows the formatted number only).
+- Show group names and participants for group chats.
+
+### Locations (more sources)
+- Cell tower and Wi-Fi positions when a report contains them (this iOS sample has none, but Android and other versions may).
+- Dated EXIF GPS from photos and videos, merged into the timeline.
+- `Journey` records and WhatsApp live-location shares.
+- Optional map plotting (see Enrich).
+
+### Coverage
+- Other apps: Telegram, Signal, SMS/iMessage, and others, using the app-agnostic model.
+- More artifact types: calls, contacts, browser history, installed apps.
+
+### Analysis
+- Full-text search across messages.
+- Per-contact and per-chat timelines.
+- Activity heatmap (by hour and weekday).
+- Media gallery with lazy thumbnails.
+
+### Integrity and workflow
+- Print / save as PDF of any view (print stylesheet first, proper export later).
+- On-demand SHA-256 of the UFDR.
+- Bookmarks and notes, exported as Markdown or CSV.
+- Export a chat or a selection.
+
+### Performance and platform
+- Partial results while indexing is still running.
+- Move the parser to a local backend (Rust/Python) or Tauri if browser speed is not enough.
+- Support for non-Chrome browsers.
+
+## Known v1 limits (fix when needed)
+
+- Message text is kept in worker memory (about 400 MB for a 25k-message report). Very large reports need a byte-offset index into `report.xml` and on-demand reads instead.
+- No cached index: reopening a file re-reads `report.xml` (about 14 s here).
+- The conversation reader is paged (200 per page), not virtualized.
+- Deleted messages have no date in the reports seen so far, so they are listed first, undated.
+- Parsed only against one Cellebrite 7.x iOS Advanced Logical report. Other versions and Android reports need adapter work (paths in `src/core/report.ts`).
+- Wi-Fi networks are read from the iOS `com.apple.wifi.known-networks.plist` only.
+- Chrome only (needs `DecompressionStream` and large-file support).

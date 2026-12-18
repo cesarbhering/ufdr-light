@@ -1,0 +1,76 @@
+export type ChatKind = 'direct' | 'group'
+
+export interface ChatSummary {
+  id: string
+  jid: string
+  kind: ChatKind
+  app: string
+  /** Group subject, when the report has one. */
+  name: string
+  total: number
+  deleted: number
+  first: number | null
+  last: number | null
+}
+
+export interface Message {
+  ts: number | null
+  from: 'me' | 'them' | 'system'
+  sender: string
+  body: string
+  deleted: boolean
+  attachments: number
+  lat: number | null
+  lon: number | null
+}
+
+export interface LocationRecord {
+  ts: number | null
+  lat: number
+  lon: number
+  /** Raw source string from the report (may be empty). */
+  source: string
+  name: string
+  category: string
+  description: string
+  /** Set when the point was shared inside a chat. */
+  chatId: string | null
+}
+
+export interface WifiNetwork {
+  ssid: string
+  addedAt: number | null
+  joinedByUserAt: number | null
+  joinedBySystemAt: number | null
+  updatedAt: number | null
+  bssidCount: number
+}
+
+export interface DeviceInfo {
+  model: string
+  manufacturer: string
+  owner: string
+  osVersion: string
+  phoneNumber: string
+  extractionStart: number | null
+  extractionEnd: number | null
+  reportVersion: string
+  extractionType: string
+  /** IANA zone the device was set to, e.g. America/Sao_Paulo (empty when unknown). */
+  timeZone: string
+}
+
+export interface ReportSummary {
+  fileName: string
+  fileSize: number
+  device: DeviceInfo
+  /** WhatsApp and WhatsApp Business, "Status" excluded. */
+  chats: ChatSummary[]
+  totalMessages: number
+  totalDeleted: number
+  firstMessage: number | null
+  lastMessage: number | null
+  locations: LocationRecord[]
+  wifi: WifiNetwork[]
+  warnings: string[]
+}

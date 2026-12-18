@@ -1,0 +1,82 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/600.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+
+/* Institutional light theme. Light only on purpose: the audience reads this in a legal office setting. */
+@theme inline {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-rule-soft: var(--rule-soft);
+  --color-navy: var(--navy);
+  --color-amber: var(--amber);
+  --color-amber-bar: var(--amber-bar);
+  --color-amber-tint: var(--amber-tint);
+  --color-bar: var(--bar);
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+}
+
+:root {
+  --radius: 2px;
+  --background: #f1f3f5;
+  --foreground: #172230;
+  --card: #ffffff;
+  --card-foreground: #172230;
+  --popover: #12263f;
+  --popover-foreground: #ffffff;
+  --primary: #12263f;
+  --primary-foreground: #ffffff;
+  --secondary: #e8edf2;
+  --secondary-foreground: #12263f;
+  --muted: #e8edf2;
+  --muted-foreground: #566573;
+  --accent: #e8edf2;
+  --accent-foreground: #12263f;
+  --destructive: #9b2c2c;
+  --border: #c9d0d7;
+  --input: #c9d0d7;
+  --ring: #12263f;
+  --rule-soft: #e2e6ea;
+  --navy: #12263f;
+  --amber: #86580a;
+  --amber-bar: #b98a2e;
+  --amber-tint: #f4ecdb;
+  --bar: #8aa0b4;
+  color-scheme: light;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; }
+  body { @apply bg-background text-foreground antialiased; font-size: 15.5px; line-height: 1.55; }
+  h1, h2, h3 { @apply font-serif font-semibold; text-wrap: balance; }
+}
