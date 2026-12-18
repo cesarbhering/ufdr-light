@@ -1,6 +1,7 @@
 import { ZipReader } from './zip.ts'
 import { ReportParser, validCoord } from './report.ts'
 import { parseKnownNetworks } from './wifi.ts'
+import { phoneKey } from './phone.ts'
 import type { ChatSummary, DeviceInfo, LocationRecord, Message, ReportSummary } from './types.ts'
 
 export interface Progress {
@@ -73,6 +74,14 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
   parser.end()
   onProgress({ phase: 'report', fraction: 1 })
 
+  // Contact names: saved contacts first, then names seen on incoming messages as a fallback.
+  const names: Record<string, string> = {}
+  for (const k of parser.contacts) {
+    const nm = k.name.trim()
+    if (!nm) continue
+    for (const n of k.numbers) { const key = phoneKey(n); if (key && !(key in names)) names[key] = nm }
+  }
+
   // Chats: WhatsApp + WhatsApp Business, "Status" excluded.
   const messages = new Map<string, Message[]>()
   const chats: ChatSummary[] = []
@@ -94,9 +103,15 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
       }
     }
     messages.set(id, c.messages)
+    const direct = !(c.jid.endsWith('@g.us') || c.jid.endsWith('@broadcast'))
+    const jkey = direct ? phoneKey(c.jid) : ''
+    if (jkey && !(jkey in names)) {
+      const seenName = c.messages.find((m) => m.from === 'them' && m.sender && !phoneKey(m.sender))?.sender
+      if (seenName) names[jkey] = seenName
+    }
     chats.push({
       id, jid: c.jid, kind: c.jid.endsWith('@g.us') || c.jid.endsWith('@broadcast') ? 'group' : 'direct',
-      app: c.source, name: c.name, total: c.messages.length, deleted, first, last,
+      app: c.source, name: c.name, contactName: jkey ? names[jkey] ?? '' : '', total: c.messages.length, deleted, first, last,
     })
   }
 
@@ -130,7 +145,7 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
     summary: {
       fileName: file.name ?? '', fileSize: file.size,
       device: deviceInfo(parser.meta, parser.projectAttrs),
-      chats, totalMessages, totalDeleted, firstMessage, lastMessage, locations, wifi, warnings,
+      chats, totalMessages, totalDeleted, firstMessage, lastMessage, locations, wifi, names, warnings,
     },
   }
 }

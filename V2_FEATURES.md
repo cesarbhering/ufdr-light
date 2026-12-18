@@ -26,7 +26,7 @@
 - Other enrichers (to be defined as we go).
 
 ### Contacts and names
-- Resolve phone numbers to contact names by joining chat participants with the report's `Contact` records (v1 shows the formatted number only).
+- ~~Resolve phone numbers to contact names~~ Done: saved contacts from the report, with a fallback to names seen on incoming messages. Brazilian numbers match with or without the extra 9. Still open: contacts that exist only in the WhatsApp database.
 - Show group names and participants for group chats.
 
 ### Locations (more sources)

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useReport } from '@/composables/useReport'
-import { chatLabel } from '@/lib/chat'
+import { chatLabel, chatNumber } from '@/lib/chat'
 import { fmtNumber } from '@/lib/format'
 
 const { t, locale } = useI18n()
@@ -63,7 +63,7 @@ watch([tab, q, convMode], () => { shown.value = PAGE })
       >
         <span class="text-right font-serif tabular-nums text-muted-foreground">{{ i + 1 }}</span>
         <span class="flex min-w-0 flex-col gap-[7px]">
-          <b class="truncate font-semibold">{{ chatLabel(c) }}<small v-if="c.app === 'WhatsApp Business'" class="ml-2.5 text-[13px] font-normal text-muted-foreground">{{ t('conv.business') }}</small></b>
+          <b class="truncate font-semibold">{{ chatLabel(c) }}<small v-if="chatNumber(c)" class="ml-2.5 text-[13px] font-normal tabular-nums text-muted-foreground">{{ chatNumber(c) }}</small><small v-if="c.app === 'WhatsApp Business'" class="ml-2.5 text-[13px] font-normal text-muted-foreground">{{ t('conv.business') }}</small></b>
           <span class="flex h-1.5" :style="{ width: ((del ? c.deleted : c.total) / max) * 100 + '%', minWidth: '4px' }">
             <i class="block h-full bg-bar" :style="{ width: del ? '0%' : ((c.total - c.deleted) / c.total) * 100 + '%' }" />
             <i class="block h-full bg-amber-bar" :style="{ width: del ? '100%' : (c.deleted / c.total) * 100 + '%' }" />

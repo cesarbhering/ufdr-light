@@ -1,6 +1,12 @@
 import { SaxesParser } from 'saxes'
 import type { LocationRecord, Message } from './types.ts'
 
+export interface ParsedContact {
+  source: string
+  name: string
+  numbers: string[]
+}
+
 export interface ParsedChat {
   source: string
   jid: string
@@ -11,6 +17,7 @@ export interface ParsedChat {
 
 const BODY_LIMIT = 4000
 const CHAT = '/project/decodedData/modelType:Chat/model:Chat'
+const CONTACT = '/project/decodedData/modelType:Contact/model:Contact'
 const LOC = '/project/decodedData/modelType:Location/model:Location'
 const MSG = '/multiModelField:Messages/model:InstantMessage'
 const FROM = MSG + '/modelField:From/model:Party'
@@ -31,6 +38,7 @@ export class ReportParser {
   projectAttrs: Record<string, string> = {}
   chats: ParsedChat[] = []
   locations: LocationRecord[] = []
+  contacts: ParsedContact[] = []
 
   private sax = new SaxesParser({ xmlns: false })
   private cur = ''
@@ -46,6 +54,8 @@ export class ReportParser {
   private fromOwner = false
   private fromId = ''
   private fromName = ''
+  private contact: ParsedContact | null = null
+  private contactBase = ''
   private loc: Partial<LocationRecord> | null = null
   private locBase = ''
   private lat = NaN
@@ -68,7 +78,7 @@ export class ReportParser {
     const cur = this.cur
     if (cur === '' && tag === 'project') this.projectAttrs = { ...a }
     if (cur === '/project' && tag !== 'metadata' && tag !== 'decodedData') { this.skip = 1; return }
-    if (cur === '/project/decodedData' && tag === 'modelType' && a.type !== 'Chat' && a.type !== 'Location') { this.skip = 1; return }
+    if (cur === '/project/decodedData' && tag === 'modelType' && a.type !== 'Chat' && a.type !== 'Location' && a.type !== 'Contact') { this.skip = 1; return }
 
     let seg: string
     switch (tag) {
@@ -114,6 +124,17 @@ export class ReportParser {
       }
       return
     }
+    if (this.contact) {
+      if (!path.startsWith(this.contactBase)) return
+      if (tag === 'value') {
+        switch (path.substring(this.contactBase.length)) {
+          case '/field:Source/value': this.begin('k.source'); break
+          case '/field:Name/value': this.begin('k.name'); break
+          case '/multiModelField:Entries/model:PhoneNumber/field:Value/value': this.begin('k.num'); break
+        }
+      }
+      return
+    }
     if (this.loc) {
       if (!path.startsWith(this.locBase)) return
       if (tag === 'value') {
@@ -133,6 +154,9 @@ export class ReportParser {
       if (path === CHAT) {
         this.chat = { source: '', jid: '', name: '', chatDeleted: a.deleted_state === 'Deleted', messages: [] }
         this.chatBase = path
+      } else if (path === CONTACT) {
+        this.contact = { source: '', name: '', numbers: [] }
+        this.contactBase = path
       } else if (path === LOC) {
         this.loc = { source: '', name: '', category: '', description: '', ts: null, chatId: null }
         this.locBase = path
@@ -158,6 +182,9 @@ export class ReportParser {
           this.chat = null
           this.msg = null
         }
+      } else if (this.contact && path === this.contactBase) {
+        this.contacts.push(this.contact)
+        this.contact = null
       } else if (this.loc && path === this.locBase) {
         this.endLocation()
       }
@@ -183,6 +210,9 @@ export class ReportParser {
       }
       case 'm.lat': this.lat = parseFloat(v); break
       case 'm.lon': this.lon = parseFloat(v); break
+      case 'k.source': if (this.contact) this.contact.source = v; break
+      case 'k.name': if (this.contact) this.contact.name = v; break
+      case 'k.num': if (this.contact && v) this.contact.numbers.push(v); break
       case 'l.source': if (this.loc) this.loc.source = v; break
       case 'l.ts': if (this.loc) this.loc.ts = ts(v); break
       case 'l.name': if (this.loc) this.loc.name = v; break

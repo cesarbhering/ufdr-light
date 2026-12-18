@@ -7,6 +7,8 @@ export interface ChatSummary {
   app: string
   /** Group subject, when the report has one. */
   name: string
+  /** Saved contact name for one-to-one chats, when the report has one. */
+  contactName: string
   total: number
   deleted: number
   first: number | null
@@ -81,5 +83,7 @@ export interface ReportSummary {
   lastMessage: number | null
   locations: LocationRecord[]
   wifi: WifiNetwork[]
+  /** Phone key (see phoneKey) to contact name. */
+  names: Record<string, string>
   warnings: string[]
 }

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Message } from '@/core/types'
 import { useReport } from '@/composables/useReport'
-import { chatLabel, senderLabel } from '@/lib/chat'
+import { chatLabel, chatNumber, senderLabel } from '@/lib/chat'
 import { dayKey, fmtDate, fmtNumber, fmtTime, mapUrl } from '@/lib/format'
 
 const { t, locale } = useI18n()
@@ -71,6 +71,7 @@ const meta = computed(() => {
     <Button variant="link" class="h-auto self-start p-0 text-sm" @click="showConversations(convMode)">← {{ t('app.back') }}</Button>
     <div>
       <h1 class="text-[clamp(26px,3.6vw,34px)]">{{ chatLabel(chat) }}</h1>
+      <p v-if="chatNumber(chat)" class="mt-1 tabular-nums text-muted-foreground">{{ chatNumber(chat) }}</p>
       <p class="mt-2 text-muted-foreground">{{ meta }}</p>
     </div>
 
@@ -114,7 +115,7 @@ const meta = computed(() => {
           <span v-if="r.m.deleted" class="text-[11.5px] font-semibold uppercase tracking-[.06em] text-amber">
             {{ t('chat.deletedLabel') }} · {{ r.m.body ? t('chat.recovered') : t('chat.notRecovered') }}
           </span>
-          <span v-if="isGroup && r.m.from === 'them' && r.m.sender" class="text-[12.5px] font-semibold text-primary">{{ senderLabel(r.m.sender) }}</span>
+          <span v-if="isGroup && r.m.from === 'them' && r.m.sender" class="text-[12.5px] font-semibold text-primary">{{ senderLabel(r.m.sender, summary!.names) }}</span>
           <span v-if="r.m.body" class="whitespace-pre-wrap" :class="{ italic: r.m.deleted }">{{ r.m.body }}</span>
           <span v-else-if="!r.m.deleted && !r.m.attachments && r.m.lat === null" class="text-muted-foreground">{{ t('chat.empty') }}</span>
           <AttachmentItem v-for="(f, fi) in r.m.files" :key="fi" :file="f" />
