@@ -90,10 +90,12 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
     if (!c.source.startsWith('WhatsApp') || isStatus(c.jid)) continue
     const id = String(chats.length)
     let deleted = 0
+    let revoked = 0
     let first: number | null = null
     let last: number | null = null
     for (const m of c.messages) {
-      if (m.deleted) deleted++
+      if (m.deleted || m.revoked) deleted++
+      if (m.revoked) revoked++
       if (m.ts !== null) {
         if (first === null || m.ts < first) first = m.ts
         if (last === null || m.ts > last) last = m.ts
@@ -111,7 +113,7 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
     }
     chats.push({
       id, jid: c.jid, kind: c.jid.endsWith('@g.us') || c.jid.endsWith('@broadcast') ? 'group' : 'direct',
-      app: c.source, name: c.name, contactName: jkey ? names[jkey] ?? '' : '', total: c.messages.length, deleted, first, last,
+      app: c.source, name: c.name, contactName: jkey ? names[jkey] ?? '' : '', total: c.messages.length, deleted, revoked, first, last,
     })
   }
 
@@ -132,10 +134,10 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
     try { wifi = parseKnownNetworks(await zip.bytes(wifiEntry)) } catch (e) { warnings.push('wifi: ' + (e as Error).message) }
   }
 
-  let totalMessages = 0, totalDeleted = 0
+  let totalMessages = 0, totalDeleted = 0, totalRevoked = 0
   let firstMessage: number | null = null, lastMessage: number | null = null
   for (const c of chats) {
-    totalMessages += c.total; totalDeleted += c.deleted
+    totalMessages += c.total; totalDeleted += c.deleted; totalRevoked += c.revoked
     if (c.first !== null && (firstMessage === null || c.first < firstMessage)) firstMessage = c.first
     if (c.last !== null && (lastMessage === null || c.last > lastMessage)) lastMessage = c.last
   }
@@ -145,7 +147,7 @@ export async function analyze(file: Blob & { name?: string }, onProgress: (p: Pr
     summary: {
       fileName: file.name ?? '', fileSize: file.size,
       device: deviceInfo(parser.meta, parser.projectAttrs),
-      chats, totalMessages, totalDeleted, firstMessage, lastMessage, locations, wifi, names, warnings,
+      chats, totalMessages, totalDeleted, totalRevoked, firstMessage, lastMessage, locations, wifi, names, warnings,
     },
   }
 }

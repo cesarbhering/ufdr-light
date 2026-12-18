@@ -80,7 +80,10 @@ const label = 'text-[11.5px] font-semibold uppercase tracking-[.09em] text-muted
         <div class="flex min-w-0 flex-col gap-3 border-t border-border p-6 md:border-l md:border-t-0">
           <h3 class="flex items-center gap-2 text-[17px]">{{ t('overview.deletedTitle') }}<InfoTip :text="t('overview.deletedTip')" :label="t('overview.deletedTitle')" /></h3>
           <div class="font-serif text-[42px] font-semibold leading-none tabular-nums text-amber">{{ fmtNumber(s.totalDeleted, locale) }}</div>
-          <p class="text-sm text-muted-foreground">{{ t('overview.deletedSub') }}</p>
+          <p class="text-sm text-muted-foreground">
+            {{ t('overview.deletedSub') }}
+            <template v-if="s.totalRevoked"><br>{{ t('overview.deletedSplit', { r: fmtNumber(s.totalRevoked, locale), o: fmtNumber(s.totalDeleted - s.totalRevoked, locale) }) }}</template>
+          </p>
           <Button variant="link" class="mt-auto h-auto self-start p-0 text-primary" @click="showConversations('deleted')">{{ t('overview.deletedAll') }} →</Button>
         </div>
         <div class="flex min-w-0 flex-col gap-3 border-t border-border p-6 md:border-l md:border-t-0">

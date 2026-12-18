@@ -109,14 +109,17 @@ const meta = computed(() => {
           class="flex max-w-[92%] flex-col gap-0.5 rounded-sm border px-3 py-2 break-words sm:max-w-[min(78%,520px)]"
           :class="[
             r.m.from === 'me' ? 'self-end border-border bg-secondary' : 'self-start border-rule-soft bg-background',
-            r.m.deleted && '!border-dashed !border-amber-bar !bg-amber-tint',
+            (r.m.deleted || r.m.revoked) && '!border-dashed !border-amber-bar !bg-amber-tint',
           ]"
         >
-          <span v-if="r.m.deleted" class="text-[11.5px] font-semibold uppercase tracking-[.06em] text-amber">
+          <span v-if="r.m.revoked" class="text-[11.5px] font-semibold uppercase tracking-[.06em] text-amber">
+            {{ t('chat.revokedLabel') }}
+          </span>
+          <span v-else-if="r.m.deleted" class="text-[11.5px] font-semibold uppercase tracking-[.06em] text-amber">
             {{ t('chat.deletedLabel') }} · {{ r.m.body ? t('chat.recovered') : t('chat.notRecovered') }}
           </span>
           <span v-if="isGroup && r.m.from === 'them' && r.m.sender" class="text-[12.5px] font-semibold text-primary">{{ senderLabel(r.m.sender, summary!.names) }}</span>
-          <span v-if="r.m.body" class="whitespace-pre-wrap" :class="{ italic: r.m.deleted }">{{ r.m.body }}</span>
+          <span v-if="r.m.body" class="whitespace-pre-wrap" :class="{ italic: r.m.deleted || r.m.revoked }">{{ r.m.body }}</span>
           <span v-else-if="!r.m.deleted && !r.m.attachments && r.m.lat === null" class="text-muted-foreground">{{ t('chat.empty') }}</span>
           <AttachmentItem v-for="(f, fi) in r.m.files" :key="fi" :file="f" />
           <a v-if="r.m.lat !== null && r.m.lon !== null" :href="mapUrl(r.m.lat, r.m.lon)" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-[13.5px] text-primary underline underline-offset-2">

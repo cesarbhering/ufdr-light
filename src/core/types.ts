@@ -10,7 +10,10 @@ export interface ChatSummary {
   /** Saved contact name for one-to-one chats, when the report has one. */
   contactName: string
   total: number
+  /** Deleted messages, including those deleted for everyone. */
   deleted: number
+  /** Subset of `deleted`: deleted for everyone (no content kept). */
+  revoked: number
   first: number | null
   last: number | null
 }
@@ -29,6 +32,8 @@ export interface Message {
   sender: string
   body: string
   deleted: boolean
+  /** "Deleted for everyone": WhatsApp left only a placeholder line. The report marks these as intact. */
+  revoked: boolean
   attachments: number
   files: Attachment[]
   lat: number | null
@@ -79,6 +84,7 @@ export interface ReportSummary {
   chats: ChatSummary[]
   totalMessages: number
   totalDeleted: number
+  totalRevoked: number
   firstMessage: number | null
   lastMessage: number | null
   locations: LocationRecord[]

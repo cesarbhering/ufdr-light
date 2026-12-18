@@ -24,6 +24,14 @@ const FROM = MSG + '/modelField:From/model:Party'
 const ATT = MSG + '/multiModelField:Attachments/model:Attachment'
 const POS = MSG + '/modelField:Position/model:Coordinate'
 
+/** WhatsApp's placeholder for "delete for everyone" (the report keeps it as ordinary, intact text). */
+const REVOKED = /^(this message was deleted|you deleted this message|esta mensagem foi (apagada|exclu[ií]da)|voc[eê] (apagou|excluiu) esta mensagem|se elimin[oó] este mensaje|eliminaste este mensaje)\.?$/i
+export function isRevoked(body: string): boolean {
+  const b = body.replace(/^[^\p{L}]+/u, '').trim()
+  if (REVOKED.test(b)) return true
+  return body.startsWith('\u{1F6AB}') && body.length <= 60 && /exclu[ií]d|exclu[ií]u|apagad|apagou|deleted|elimin/i.test(body)
+}
+
 function ts(s: string): number | null {
   const t = Date.parse(s)
   return Number.isNaN(t) ? null : t
@@ -114,7 +122,7 @@ export class ReportParser {
         }
       } else if (tag === 'model') {
         if (rel === MSG) {
-          this.msg = { ts: null, from: 'them', sender: '', body: '', deleted: a.deleted_state === 'Deleted', attachments: 0, files: [], lat: null, lon: null }
+          this.msg = { ts: null, from: 'them', sender: '', body: '', deleted: a.deleted_state === 'Deleted', revoked: false, attachments: 0, files: [], lat: null, lon: null }
           this.fromOwner = false; this.fromId = ''; this.fromName = ''
           this.lat = NaN; this.lon = NaN
         } else if (rel === MSG + '/multiModelField:Attachments/model:Attachment' && this.msg) {
@@ -228,6 +236,7 @@ export class ReportParser {
     if (this.fromId === 'System Message') m.from = 'system'
     else m.from = this.fromOwner ? 'me' : 'them'
     m.sender = this.fromName || this.fromId
+    m.revoked = !m.deleted && m.from !== 'system' && isRevoked(m.body)
     if (Number.isFinite(this.lat) && Number.isFinite(this.lon)) { m.lat = this.lat; m.lon = this.lon }
     this.chat!.messages.push(m)
     this.msg = null
